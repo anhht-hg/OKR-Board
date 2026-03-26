@@ -1,14 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
-
-async function requireAdmin() {
-  const jar = await cookies();
-  if (jar.get('okr_role')?.value !== 'admin') {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
-  return null;
-}
+import { logFieldChange } from '@/lib/audit';
+import { requireAdmin } from '@/lib/apiAuth';
 
 type Params = { params: Promise<{ planId: string }> };
 
@@ -23,6 +16,44 @@ type Params = { params: Promise<{ planId: string }> };
  *   items are appended to it. Otherwise a new goal is created.
  * - Returns { rolledOver, nextPlanId }
  */
+/**
+ * GET /api/action-plans/[planId]/close
+ *
+ * Dry-run preview: returns what would be carried over without mutating anything.
+ * Returns { nextMonth, nextYear, goals: Array<{ title, itemCount }>, totalItems }
+ */
+export async function GET(_req: NextRequest, { params }: Params) {
+  const { planId } = await params;
+  const plan = await prisma.actionPlan.findUnique({
+    where: { id: planId },
+    include: {
+      goals: {
+        orderBy: { sortOrder: 'asc' },
+        include: { actionItems: { orderBy: { sortOrder: 'asc' } } },
+      },
+    },
+  });
+  if (!plan) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (plan.closedAt) return NextResponse.json({ error: 'Kế hoạch đã được kết thúc.' }, { status: 400 });
+
+  const nextMonth = plan.month === 12 ? 1 : plan.month + 1;
+  const nextYear  = plan.month === 12 ? plan.year + 1 : plan.year;
+
+  const unfinishedGoals = plan.goals
+    .map(g => ({
+      title: g.title,
+      itemCount: g.actionItems.filter(i => i.status !== 'Hoàn thành' && i.status !== 'Không làm').length,
+    }))
+    .filter(g => g.itemCount > 0);
+
+  return NextResponse.json({
+    nextMonth,
+    nextYear,
+    goals: unfinishedGoals,
+    totalItems: unfinishedGoals.reduce((s, g) => s + g.itemCount, 0),
+  });
+}
+
 export async function POST(_req: NextRequest, { params }: Params) {
   const denied = await requireAdmin();
   if (denied) return denied;
@@ -51,7 +82,7 @@ export async function POST(_req: NextRequest, { params }: Params) {
   const unfinishedGoals = plan.goals
     .map(g => ({
       ...g,
-      actionItems: g.actionItems.filter(i => i.status !== 'Hoàn thành'),
+      actionItems: g.actionItems.filter(i => i.status !== 'Hoàn thành' && i.status !== 'Không làm'),
     }))
     .filter(g => g.actionItems.length > 0);
 
@@ -112,6 +143,7 @@ export async function POST(_req: NextRequest, { params }: Params) {
           status: 'Chưa triển khai',  // reset status to not started
           budget: item.budget,
           okrLinkage: item.okrLinkage,
+          carriedOver: true,
           sortOrder: nextOrder++,
         },
       });
@@ -119,10 +151,16 @@ export async function POST(_req: NextRequest, { params }: Params) {
   }
 
   // Mark current plan as closed
-  await prisma.actionPlan.update({
+  const closedPlan = await prisma.actionPlan.update({
     where: { id: planId },
     data: { closedAt: new Date() },
   });
+  await logFieldChange(
+    { id: closedPlan.id, title: closedPlan.title, type: 'ActionPlan' },
+    'closedAt',
+    null,
+    `Đóng tháng — ${rolledOver} việc chuyển sang tháng ${nextMonth}/${nextYear}`,
+  );
 
     return NextResponse.json({ rolledOver, nextPlanId: nextPlan.id });
   } catch (err) {

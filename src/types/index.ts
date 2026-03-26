@@ -135,7 +135,7 @@ export interface RawItem {
 
 // ─── Action Plan types ───────────────────────────────────────────────────────
 
-export type ActionItemStatus = 'Chưa triển khai' | 'Đang làm' | 'Hoàn thành';
+export type ActionItemStatus = 'Chưa triển khai' | 'Đang làm' | 'Hoàn thành' | 'Không làm';
 
 export interface ActionItem {
   id: string;
@@ -149,6 +149,7 @@ export interface ActionItem {
   status: ActionItemStatus;
   budget: string | null;
   okrLinkage: string | null;
+  carriedOver: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -3,16 +3,12 @@
 import { useState } from 'react';
 import { Plus, Trash2, ClipboardList, CheckCircle2, ArrowRightCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useActionPlans, useDeleteActionPlan, useClosePlan } from '@/hooks/useActionPlan';
+import { useActionPlans, useDeleteActionPlan, useClosePlan, useCarryOverPreview } from '@/hooks/useActionPlan';
 import { useAuth } from '@/context/AuthContext';
+import { MONTH_NAMES } from '@/lib/constants';
 import { CreatePlanDialog } from './CreatePlanDialog';
 import { ActionPlanDetail } from './ActionPlanDetail';
-
-const MONTH_NAMES = [
-  '', 'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4',
-  'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8',
-  'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12',
-];
+import { CloseMonthDialog } from './CloseMonthDialog';
 
 export function ActionPlanPage() {
   const { isAdmin } = useAuth();
@@ -25,10 +21,12 @@ export function ActionPlanPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const [closeResult, setCloseResult] = useState<{ rolledOver: number } | null>(null);
+  const [closeDialogOpen, setCloseDialogOpen] = useState(false);
 
   // Auto-select first plan when loaded
   const activePlanId = selectedPlanId ?? (plans[0]?.id ?? null);
   const activePlan = plans.find(p => p.id === activePlanId) ?? null;
+  const preview = useCarryOverPreview(activePlanId);
 
   async function handleDelete(planId: string) {
     if (!confirm('Xoá kế hoạch này và toàn bộ dữ liệu bên trong?')) return;
@@ -41,16 +39,19 @@ export function ActionPlanPage() {
     }
   }
 
-  async function handleClose(planId: string) {
-    if (!confirm(
-      'Kết thúc tháng này?\n\nTất cả công việc chưa hoàn thành sẽ được chuyển sang tháng tiếp theo.\nKế hoạch tháng hiện tại sẽ được đánh dấu "Đã kết thúc".'
-    )) return;
+  function handleClose() {
+    setCloseDialogOpen(true);
+    preview.refetch();
+  }
+
+  async function handleConfirmClose(planId: string) {
     setClosing(true);
     setCloseResult(null);
     try {
       const result = await closePlan.mutateAsync(planId);
       setCloseResult({ rolledOver: result.rolledOver });
       setSelectedPlanId(result.nextPlanId);
+      setCloseDialogOpen(false);
     } catch (e) {
       alert(e instanceof Error ? e.message : 'Lỗi kết thúc tháng');
     } finally {
@@ -78,7 +79,7 @@ export function ActionPlanPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => handleClose(activePlan.id)}
+                  onClick={() => handleClose()}
                   disabled={closing}
                   className="gap-1.5 border-orange-200 text-orange-600 hover:bg-orange-50 hover:border-orange-300"
                 >
@@ -182,6 +183,17 @@ export function ActionPlanPage() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         onCreated={(id) => setSelectedPlanId(id)}
+      />
+
+      <CloseMonthDialog
+        open={closeDialogOpen}
+        onOpenChange={setCloseDialogOpen}
+        currentMonth={activePlan?.month ?? 1}
+        currentYear={activePlan?.year ?? new Date().getFullYear()}
+        preview={preview.data}
+        isLoadingPreview={preview.isFetching}
+        isConfirming={closing}
+        onConfirm={() => activePlan && handleConfirmClose(activePlan.id)}
       />
     </div>
   );

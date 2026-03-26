@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
 import { recalcItem, recalcAncestors } from '@/lib/progress';
 import { STATUS_WEIGHT, CHILD_TYPES } from '@/lib/constants';
 import { logFieldChange, logDeleted } from '@/lib/audit';
+import { requireAdmin } from '@/lib/apiAuth';
 
 /** Walk up the ancestor chain to check if `ancestorId` is a descendant of `itemId`.
  *  Returns true if setting parentId would create a cycle. */
@@ -65,14 +65,6 @@ async function validateTypeChange(id: string, newType: string): Promise<string |
     }
   }
 
-  return null;
-}
-
-async function requireAdmin() {
-  const jar = await cookies();
-  if (jar.get('okr_role')?.value !== 'admin') {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
   return null;
 }
 

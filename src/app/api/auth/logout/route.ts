@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
 export async function POST() {
-  (await cookies()).delete('okr_role');
+  const jar = await cookies();
+  jar.delete('okr_role');
+  jar.delete('okr_username');
   return NextResponse.json({ ok: true });
 }

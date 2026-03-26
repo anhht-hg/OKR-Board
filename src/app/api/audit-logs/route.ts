@@ -1,14 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
-
-async function requireAdmin() {
-  const jar = await cookies();
-  if (jar.get('okr_role')?.value !== 'admin') {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
-  return null;
-}
+import { requireAdmin } from '@/lib/apiAuth';
 
 export async function GET(req: NextRequest) {
   const denied = await requireAdmin();
@@ -24,9 +16,15 @@ export async function GET(req: NextRequest) {
   const page = parseInt(searchParams.get('page') || '1', 10);
   const limit = Math.min(parseInt(searchParams.get('limit') || '50', 10), 200);
 
+  const itemTypes = searchParams.get('itemTypes') || undefined; // comma-separated list
+
   const where: Record<string, unknown> = {};
   if (action) where.action = action;
-  if (itemType) where.itemType = itemType;
+  if (itemType) {
+    where.itemType = itemType;
+  } else if (itemTypes) {
+    where.itemType = { in: itemTypes.split(',') };
+  }
   if (field) where.field = field;
   if (search) where.itemTitle = { contains: search };
   if (dateFrom || dateTo) {

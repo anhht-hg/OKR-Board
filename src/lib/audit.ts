@@ -1,4 +1,5 @@
 import 'server-only';
+import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
 
 export type AuditAction = 'CREATED' | 'UPDATED' | 'DELETED';
@@ -8,6 +9,15 @@ interface ItemMeta {
   title: string;
   type: string;
   code?: string | null;
+}
+
+async function getChangedBy(): Promise<string | null> {
+  try {
+    const jar = await cookies();
+    return jar.get('okr_username')?.value ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** Log a single field change for an UPDATE */
@@ -20,8 +30,10 @@ export async function logFieldChange(
   const old = formatValue(oldValue);
   const nw = formatValue(newValue);
   if (old === nw) return; // no actual change
+  const changedBy = await getChangedBy();
   await prisma.auditLog.create({
     data: {
+      changedBy,
       itemId: item.id,
       itemTitle: item.title,
       itemType: item.type,
@@ -36,8 +48,10 @@ export async function logFieldChange(
 
 /** Log item creation */
 export async function logCreated(item: ItemMeta) {
+  const changedBy = await getChangedBy();
   await prisma.auditLog.create({
     data: {
+      changedBy,
       itemId: item.id,
       itemTitle: item.title,
       itemType: item.type,
@@ -52,8 +66,10 @@ export async function logCreated(item: ItemMeta) {
 
 /** Log item deletion */
 export async function logDeleted(item: ItemMeta) {
+  const changedBy = await getChangedBy();
   await prisma.auditLog.create({
     data: {
+      changedBy,
       itemId: item.id,
       itemTitle: item.title,
       itemType: item.type,
@@ -71,4 +87,3 @@ function formatValue(val: unknown): string | null {
   if (val instanceof Date) return val.toISOString();
   return String(val);
 }
-

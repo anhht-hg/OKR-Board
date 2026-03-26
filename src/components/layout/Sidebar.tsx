@@ -23,7 +23,7 @@ const navItems = [
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { isAdmin, logout } = useAuth();
+  const { isAdmin, username, logout } = useAuth();
 
   return (
     <aside className={cn(
@@ -108,17 +108,26 @@ export function Sidebar() {
 
       {/* Footer */}
       <div className="px-4 py-4 border-t border-gray-100 space-y-3">
-        {/* Role badge */}
-        <div className="flex items-center gap-2">
-          <span className={cn(
-            'text-[10px] font-bold px-2 py-0.5 rounded-full',
-            isAdmin
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-100 text-gray-500'
-          )}>
-            {isAdmin ? 'ADMIN' : 'CHỈ XEM'}
-          </span>
-        </div>
+        {/* User info */}
+        {isAdmin && username ? (
+          <div className="flex items-center gap-2.5 px-1">
+            <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center shrink-0">
+              <span className="text-white text-[10px] font-bold uppercase">
+                {username.slice(0, 2)}
+              </span>
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-gray-800 leading-none truncate">{username}</p>
+              <span className="text-[10px] font-bold text-blue-600">ADMIN</span>
+            </div>
+          </div>
+        ) : !isAdmin ? (
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">
+              CHỈ XEM
+            </span>
+          </div>
+        ) : null}
 
         {/* Login / Logout */}
         {isAdmin ? (

@@ -2,7 +2,7 @@
 
 import { Fragment, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Trash2, Pencil, Check, X, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, Pencil, Check, X, CheckCircle2, Undo2 } from 'lucide-react';
 import { useActionPlan, useCreateGoal, useUpdateGoal, useDeleteGoal, useCreateActionItem, useUpdateActionItem, useDeleteActionItem } from '@/hooks/useActionPlan';
 import { ACTION_STATUS_COLORS, ACTION_ITEM_STATUSES } from '@/lib/constants';
 import { useAuth } from '@/context/AuthContext';
@@ -68,6 +68,7 @@ const ROW_STATUS_STYLE: Record<string, { border: string; bg: string }> = {
   'Hoàn thành':      { border: 'border-l-2 border-l-emerald-400', bg: 'bg-emerald-50/40' },
   'Đang làm':        { border: 'border-l-2 border-l-orange-400',  bg: 'bg-orange-50/40'  },
   'Chưa triển khai': { border: 'border-l-2 border-l-transparent', bg: ''                 },
+  'Không làm':       { border: 'border-l-2 border-l-red-200',     bg: 'bg-red-50/30'     },
 };
 
 // ─── Status selector ─────────────────────────────────────────────────────────
@@ -76,6 +77,7 @@ const STATUS_BADGE: Record<string, string> = {
   'Chưa triển khai': 'bg-gray-100 text-gray-500 border border-gray-200',
   'Đang làm':        'bg-orange-100 text-orange-700 border border-orange-200',
   'Hoàn thành':      'bg-emerald-100 text-emerald-700 border border-emerald-200',
+  'Không làm':       'bg-red-50 text-red-400 border border-red-200',
 };
 
 function StatusCell({ status, onSave }: { status: string; onSave: (s: string) => void }) {
@@ -258,6 +260,7 @@ function ActionItemRow({ item, planId, index }: { item: ActionItem; planId: stri
   const deleteItem = useDeleteActionItem(planId);
 
   const isDone = item.status === 'Hoàn thành';
+  const isCancelled = item.status === 'Không làm';
   const rowStyle = ROW_STATUS_STYLE[item.status] ?? ROW_STATUS_STYLE['Chưa triển khai'];
   const fadedText = isDone ? 'text-gray-400 line-through' : '';
 
@@ -266,21 +269,29 @@ function ActionItemRow({ item, planId, index }: { item: ActionItem; planId: stri
   }
 
   return (
-    <tr className={`group border-b border-gray-100 last:border-0 transition-colors hover:brightness-95 ${rowStyle.border} ${rowStyle.bg}`}>
+    <tr className={`group border-b border-gray-100 last:border-0 transition-colors hover:brightness-95 ${rowStyle.border} ${rowStyle.bg} ${isCancelled ? 'opacity-50' : ''}`}>
       <td className="px-3 py-2.5 text-xs text-gray-400 w-8 text-center">{index}</td>
       <td className="px-3 py-2.5 text-xs max-w-[200px]">
-        <EditableCell
-          value={item.task}
-          onSave={v => save('task', v)}
-          placeholder="Công việc..."
-          className={`text-xs font-medium ${isDone ? 'text-gray-400 line-through' : 'text-gray-800'}`}
-        />
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <EditableCell
+            value={item.task}
+            onSave={v => save('task', v)}
+            placeholder="Công việc..."
+            className={`text-xs font-medium ${isDone ? 'text-gray-400 line-through' : isCancelled ? 'text-red-300 line-through' : 'text-gray-800'}`}
+          />
+          {item.carriedOver && (
+            <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-200 shrink-0 leading-none">
+              <Undo2 size={9} />
+              Tháng trước
+            </span>
+          )}
+        </div>
       </td>
       <td className="px-3 py-2.5 text-xs max-w-[180px]">
-        <EditableCell value={item.expectedResult ?? ''} onSave={v => save('expectedResult', v)} placeholder="Kết quả mong đợi..." className={`text-xs ${isDone ? 'text-gray-300' : 'text-gray-600'}`} />
+        <EditableCell value={item.expectedResult ?? ''} onSave={v => save('expectedResult', v)} placeholder="Kết quả mong đợi..." className={`text-xs ${isDone || isCancelled ? 'text-gray-300 line-through' : 'text-gray-600'}`} />
       </td>
       <td className="px-3 py-2.5 text-xs w-28">
-        <EditableCell value={item.pic ?? ''} onSave={v => save('pic', v)} placeholder="Người phụ trách" className={`text-xs font-medium ${isDone ? 'text-gray-400' : 'text-gray-700'}`} />
+        <EditableCell value={item.pic ?? ''} onSave={v => save('pic', v)} placeholder="Người phụ trách" className={`text-xs font-medium ${isDone || isCancelled ? 'text-gray-400' : 'text-gray-700'}`} />
       </td>
       <td className="px-3 py-2.5 text-xs w-24">
         <EditableCell
@@ -288,7 +299,7 @@ function ActionItemRow({ item, planId, index }: { item: ActionItem; planId: stri
           onSave={v => save('startDate', v)}
           type="date"
           placeholder="—"
-          className={`text-xs tabular-nums ${isDone ? 'text-gray-300' : 'text-gray-500'}`}
+          className={`text-xs tabular-nums ${isDone || isCancelled ? 'text-gray-300' : 'text-gray-500'}`}
         />
       </td>
       <td className="px-3 py-2.5 text-xs w-24">
@@ -297,17 +308,17 @@ function ActionItemRow({ item, planId, index }: { item: ActionItem; planId: stri
           onSave={v => save('endDate', v)}
           type="date"
           placeholder="—"
-          className={`text-xs tabular-nums ${isDone ? 'text-gray-300' : 'text-gray-500'}`}
+          className={`text-xs tabular-nums ${isDone || isCancelled ? 'text-gray-300' : 'text-gray-500'}`}
         />
       </td>
       <td className="px-3 py-2.5 w-36">
         <StatusCell status={item.status} onSave={v => save('status', v)} />
       </td>
       <td className="px-3 py-2.5 text-xs w-28">
-        <EditableCell value={item.budget ?? ''} onSave={v => save('budget', v)} placeholder="Ngân sách..." className={`text-xs ${isDone ? 'text-gray-300' : 'text-gray-500'}`} />
+        <EditableCell value={item.budget ?? ''} onSave={v => save('budget', v)} placeholder="Ngân sách..." className={`text-xs ${isDone || isCancelled ? 'text-gray-300' : 'text-gray-500'}`} />
       </td>
       <td className="px-3 py-2.5 text-xs w-28">
-        <EditableCell value={item.okrLinkage ?? ''} onSave={v => save('okrLinkage', v)} placeholder="O1 - KR 1" className={`text-xs ${isDone ? 'text-gray-400' : 'text-blue-600'}`} />
+        <EditableCell value={item.okrLinkage ?? ''} onSave={v => save('okrLinkage', v)} placeholder="O1 - KR 1" className={`text-xs ${isDone || isCancelled ? 'text-gray-400' : 'text-blue-600'}`} />
       </td>
       {isAdmin && (
         <td className="px-2 py-2.5 w-10">
@@ -348,13 +359,15 @@ export function ActionPlanDetail({ planId }: Props) {
 
   const isClosed = !!plan.closedAt;
 
-  // Stats
+  // Stats — "Không làm" excluded from progress calculation
   const allItems = plan.goals.flatMap(g => g.actionItems);
   const done = allItems.filter(i => i.status === 'Hoàn thành').length;
   const inProgress = allItems.filter(i => i.status === 'Đang làm').length;
   const notStarted = allItems.filter(i => i.status === 'Chưa triển khai').length;
+  const cancelled = allItems.filter(i => i.status === 'Không làm').length;
   const total = allItems.length;
-  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  const activeTotal = total - cancelled; // exclude cancelled from progress
+  const pct = activeTotal > 0 ? Math.round((done / activeTotal) * 100) : 0;
 
   return (
     <div className="space-y-8">
@@ -372,12 +385,13 @@ export function ActionPlanDetail({ planId }: Props) {
       )}
 
       {/* Header stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
         {[
-          { label: 'Tổng công việc', value: total,      color: 'text-gray-800',    bar: 'bg-gray-300',     accent: 'border-l-gray-300'    },
-          { label: 'Chưa triển khai', value: notStarted, color: 'text-gray-500',   bar: 'bg-gray-300',     accent: 'border-l-gray-300'    },
-          { label: 'Đang làm',        value: inProgress, color: 'text-orange-600', bar: 'bg-orange-400',   accent: 'border-l-orange-400'  },
-          { label: 'Hoàn thành',      value: done,       color: 'text-emerald-600',bar: 'bg-emerald-400',  accent: 'border-l-emerald-400' },
+          { label: 'Tổng công việc', value: total,      color: 'text-gray-800',    accent: 'border-l-gray-300'    },
+          { label: 'Chưa triển khai', value: notStarted, color: 'text-gray-500',   accent: 'border-l-gray-300'    },
+          { label: 'Đang làm',        value: inProgress, color: 'text-orange-600', accent: 'border-l-orange-400'  },
+          { label: 'Hoàn thành',      value: done,       color: 'text-emerald-600',accent: 'border-l-emerald-400' },
+          { label: 'Không làm',       value: cancelled,  color: 'text-red-400',    accent: 'border-l-red-200'     },
         ].map(s => (
           <div key={s.label} className={`bg-white rounded-xl border border-gray-100 border-l-4 ${s.accent} shadow-sm p-4`}>
             <p className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide mb-1">{s.label}</p>
@@ -394,13 +408,14 @@ export function ActionPlanDetail({ planId }: Props) {
         </div>
         {/* Stacked bar: done (green) + in-progress (orange) + rest (gray) */}
         <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden flex">
-          <div className="h-full bg-emerald-400 transition-all duration-500" style={{ width: `${total > 0 ? (done / total) * 100 : 0}%` }} />
-          <div className="h-full bg-orange-300 transition-all duration-500" style={{ width: `${total > 0 ? (inProgress / total) * 100 : 0}%` }} />
+          <div className="h-full bg-emerald-400 transition-all duration-500" style={{ width: `${activeTotal > 0 ? (done / activeTotal) * 100 : 0}%` }} />
+          <div className="h-full bg-orange-300 transition-all duration-500" style={{ width: `${activeTotal > 0 ? (inProgress / activeTotal) * 100 : 0}%` }} />
         </div>
         <div className="flex items-center gap-4 mt-2">
-          <span className="text-xs text-gray-400">{done} / {total} hoàn thành</span>
+          <span className="text-xs text-gray-400">{done} / {activeTotal} hoàn thành</span>
           {inProgress > 0 && <span className="text-xs text-orange-500 font-medium">{inProgress} đang làm</span>}
           {notStarted > 0 && <span className="text-xs text-gray-400">{notStarted} chưa bắt đầu</span>}
+          {cancelled > 0 && <span className="text-xs text-red-400">{cancelled} không làm</span>}
         </div>
       </div>
 
@@ -471,8 +486,10 @@ export function ActionPlanDetail({ planId }: Props) {
                 {plan.goals.map((goal) => {
                   const goalDone = goal.actionItems.filter(i => i.status === 'Hoàn thành').length;
                   const goalInProgress = goal.actionItems.filter(i => i.status === 'Đang làm').length;
+                  const goalCancelled = goal.actionItems.filter(i => i.status === 'Không làm').length;
                   const goalTotal = goal.actionItems.length;
-                  const goalPct = goalTotal > 0 ? Math.round((goalDone / goalTotal) * 100) : 0;
+                  const goalActive = goalTotal - goalCancelled;
+                  const goalPct = goalActive > 0 ? Math.round((goalDone / goalActive) * 100) : 0;
 
                   return (
                   <Fragment key={goal.id}>

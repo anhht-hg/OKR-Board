@@ -1,17 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
 import { recalcAncestors } from '@/lib/progress';
 import { STATUS_WEIGHT } from '@/lib/constants';
 import { logCreated } from '@/lib/audit';
-
-async function requireAdmin() {
-  const jar = await cookies();
-  if (jar.get('okr_role')?.value !== 'admin') {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
-  return null;
-}
+import { requireAdmin } from '@/lib/apiAuth';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;

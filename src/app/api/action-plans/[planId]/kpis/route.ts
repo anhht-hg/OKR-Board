@@ -1,14 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
-
-async function requireAdmin() {
-  const jar = await cookies();
-  if (jar.get('okr_role')?.value !== 'admin') {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
-  return null;
-}
+import { logCreated } from '@/lib/audit';
+import { requireAdmin } from '@/lib/apiAuth';
 
 type Params = { params: Promise<{ planId: string }> };
 
@@ -37,5 +30,6 @@ export async function POST(req: NextRequest, { params }: Params) {
       sortOrder: (max?.sortOrder ?? -1) + 1,
     },
   });
+  await logCreated({ id: kpi.id, title: kpi.metric, type: 'KpiItem' });
   return NextResponse.json(kpi, { status: 201 });
 }

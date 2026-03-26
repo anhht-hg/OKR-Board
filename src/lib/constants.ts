@@ -78,14 +78,60 @@ export const NEXT_CHILD_TYPE: Record<string, string> = {
   Feature: 'UserCapability',
 };
 
+// ─── Month names (Vietnamese) ────────────────────────────────────────────────
+
+export const MONTH_NAMES = [
+  '', 'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4',
+  'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8',
+  'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12',
+] as const;
+
 // ─── Action Plan statuses ────────────────────────────────────────────────────
 
-export const ACTION_ITEM_STATUSES = ['Chưa triển khai', 'Đang làm', 'Hoàn thành'] as const;
+export const ACTION_ITEM_STATUSES = ['Chưa triển khai', 'Đang làm', 'Hoàn thành', 'Không làm'] as const;
 
 export const ACTION_STATUS_COLORS: Record<string, { bg: string; text: string; dot: string }> = {
   'Chưa triển khai': { bg: 'bg-gray-100',    text: 'text-gray-500',   dot: 'bg-gray-400'   },
   'Đang làm':        { bg: 'bg-orange-100',  text: 'text-orange-700', dot: 'bg-orange-400' },
   'Hoàn thành':      { bg: 'bg-emerald-100', text: 'text-emerald-700',dot: 'bg-emerald-500'},
+  'Không làm':       { bg: 'bg-red-50',      text: 'text-red-400',    dot: 'bg-red-300'    },
+};
+
+// ─── Action Plan audit types ─────────────────────────────────────────────────
+
+export const PLAN_TYPES = ['ActionPlan', 'MonthlyGoal', 'ActionItem', 'KpiItem'] as const;
+export type PlanItemType = typeof PLAN_TYPES[number];
+
+export const PLAN_TYPE_LABELS: Record<string, string> = {
+  ActionPlan:  'Kế hoạch',
+  MonthlyGoal: 'Mục tiêu tháng',
+  ActionItem:  'Công việc',
+  KpiItem:     'KPI',
+};
+
+export const PLAN_TYPE_COLORS: Record<string, string> = {
+  ActionPlan:  'bg-violet-600 text-white',
+  MonthlyGoal: 'bg-blue-500 text-white',
+  ActionItem:  'bg-indigo-500 text-white',
+  KpiItem:     'bg-teal-500 text-white',
+};
+
+export const PLAN_FIELD_LABELS: Record<string, string> = {
+  title:          'Tiêu đề',
+  notes:          'Ghi chú',
+  task:           'Công việc',
+  expectedResult: 'Kết quả mong đợi',
+  pic:            'Người phụ trách',
+  startDate:      'Ngày bắt đầu',
+  endDate:        'Deadline',
+  status:         'Trạng thái',
+  budget:         'Ngân sách',
+  okrLinkage:     'Liên kết OKR',
+  metric:         'Chỉ số KPI',
+  target:         'Mục tiêu',
+  actual:         'Thực tế',
+  note:           'Ghi chú KPI',
+  closedAt:       'Kết thúc tháng',
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

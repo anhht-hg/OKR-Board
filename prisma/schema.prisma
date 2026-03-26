@@ -49,11 +49,24 @@ model OkrItem {
   children OkrItem[] @relation("ItemTree")
 }
 
+// ─── Users ───────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  createdAt    DateTime @default(now())
+  username     String   @unique
+  passwordHash String
+  role         String   @default("admin")  // 'admin' | 'viewer'
+}
+
 // ─── Audit Log ───────────────────────────────────────────────────────────────
 
 model AuditLog {
   id         String   @id @default(cuid())
   createdAt  DateTime @default(now())
+
+  // Who made the change
+  changedBy  String?
 
   // What item was affected
   itemId     String
@@ -120,6 +133,7 @@ model ActionItem {
   status         String   @default("Chưa triển khai")
   budget         String?
   okrLinkage     String?
+  carriedOver    Boolean  @default(false)
 
   @@index([goalId])
 }

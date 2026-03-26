@@ -1,14 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
-
-async function requireAdmin() {
-  const jar = await cookies();
-  if (jar.get('okr_role')?.value !== 'admin') {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
-  return null;
-}
+import { logCreated } from '@/lib/audit';
+import { requireAdmin } from '@/lib/apiAuth';
 
 export async function GET() {
   const plans = await prisma.actionPlan.findMany({
@@ -39,5 +32,6 @@ export async function POST(req: NextRequest) {
   const plan = await prisma.actionPlan.create({
     data: { month, year, title, notes: notes || null },
   });
+  await logCreated({ id: plan.id, title: plan.title, type: 'ActionPlan' });
   return NextResponse.json(plan, { status: 201 });
 }

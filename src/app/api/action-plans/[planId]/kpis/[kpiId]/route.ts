@@ -1,14 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
-
-async function requireAdmin() {
-  const jar = await cookies();
-  if (jar.get('okr_role')?.value !== 'admin') {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
-  return null;
-}
+import { logFieldChange, logDeleted } from '@/lib/audit';
+import { requireAdmin } from '@/lib/apiAuth';
 
 type Params = { params: Promise<{ planId: string; kpiId: string }> };
 
@@ -17,8 +10,8 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (denied) return denied;
 
   const { planId, kpiId } = await params;
-  const existing = await prisma.kpiItem.findUnique({ where: { id: kpiId }, select: { planId: true } });
-  if (!existing || existing.planId !== planId) {
+  const before = await prisma.kpiItem.findUnique({ where: { id: kpiId } });
+  if (!before || before.planId !== planId) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
 
@@ -33,6 +26,11 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       ...(note !== undefined && { note: note || null }),
     },
   });
+  const meta = { id: kpi.id, title: kpi.metric, type: 'KpiItem' };
+  if (metric !== undefined) await logFieldChange(meta, 'metric', before.metric, kpi.metric);
+  if (target !== undefined) await logFieldChange(meta, 'target', before.target, kpi.target);
+  if (actual !== undefined) await logFieldChange(meta, 'actual', before.actual, kpi.actual);
+  if (note !== undefined)   await logFieldChange(meta, 'note', before.note, kpi.note);
   return NextResponse.json(kpi);
 }
 
@@ -41,11 +39,11 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   if (denied) return denied;
 
   const { planId, kpiId } = await params;
-  const existing = await prisma.kpiItem.findUnique({ where: { id: kpiId }, select: { planId: true } });
-  if (!existing || existing.planId !== planId) {
+  const kpi = await prisma.kpiItem.findUnique({ where: { id: kpiId } });
+  if (!kpi || kpi.planId !== planId) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
-
+  await logDeleted({ id: kpi.id, title: kpi.metric, type: 'KpiItem' });
   await prisma.kpiItem.delete({ where: { id: kpiId } });
   return NextResponse.json({ ok: true });
 }
