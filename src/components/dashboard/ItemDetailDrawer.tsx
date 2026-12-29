@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/apiFetch';
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -275,7 +276,7 @@ function ChangeParentField({
     if (!expanded || !requiredParentType) return;
     setLoading(true);
     setError(null);
-    fetch(`/api/items?type=${encodeURIComponent(requiredParentType)}`)
+    apiFetch(`/api/items?type=${encodeURIComponent(requiredParentType)}&year=${item.year}`)
       .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then(data => setCandidates(data.filter((c: { id: string }) => c.id !== item.id)))
       .catch(err => setError(err.message ?? 'Lỗi tải dữ liệu'))
@@ -386,8 +387,8 @@ export function ItemDetailDrawer({ itemId, open, onOpenChange, onAddChild }: Pro
     setLoading(true);
     try {
       const [itemRes, ancestorRes] = await Promise.all([
-        fetch(`/api/items/${id}`),
-        fetch(`/api/items/${id}/ancestors`),
+        apiFetch(`/api/items/${id}`),
+        apiFetch(`/api/items/${id}/ancestors`),
       ]);
       if (!itemRes.ok) {
         if (itemRes.status === 404) {
@@ -420,7 +421,7 @@ export function ItemDetailDrawer({ itemId, open, onOpenChange, onAddChild }: Pro
 
   async function patch(fields: Record<string, unknown>): Promise<void> {
     if (!item) return;
-    const res = await fetch(`/api/items/${item.id}`, {
+    const res = await apiFetch(`/api/items/${item.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
 

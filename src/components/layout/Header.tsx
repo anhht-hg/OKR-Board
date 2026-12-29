@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/apiFetch';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
@@ -35,7 +36,7 @@ export function Header({ title }: { title: string }) {
       setOpen(false);
       return;
     }
-    fetch(`/api/search?q=${encodeURIComponent(debouncedQuery)}`)
+    apiFetch(`/api/search?q=${encodeURIComponent(debouncedQuery)}`)
       .then((r) => r.json())
       .then((data) => {
         setResults(data);

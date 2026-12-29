@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { getActiveYear } from '@/lib/activeYear';
 
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get('q');
@@ -7,6 +8,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json([]);
   }
 
+  const year = Number(req.nextUrl.searchParams.get('year')) || (await getActiveYear());
   const term = `%${q.trim().toLowerCase()}%`;
 
   // Use raw query with LOWER() for case-insensitive search in SQLite
@@ -22,8 +24,8 @@ export async function GET(req: NextRequest) {
   }>>`
     SELECT id, code, title, type, status, project, progressPct, parentId
     FROM OkrItem
-    WHERE LOWER(title) LIKE ${term}
-       OR LOWER(COALESCE(code, '')) LIKE ${term}
+    WHERE year = ${year}
+      AND (LOWER(title) LIKE ${term} OR LOWER(COALESCE(code, '')) LIKE ${term})
     ORDER BY sortOrder ASC
     LIMIT 20
   `;

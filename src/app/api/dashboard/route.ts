@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { getActiveYear } from '@/lib/activeYear';
 
 export async function GET() {
+  const year = await getActiveYear();
   const [allItems, objectives] = await Promise.all([
     prisma.okrItem.findMany({
+      where: { year },
       select: {
         type: true,
         status: true,
@@ -12,7 +15,7 @@ export async function GET() {
       },
     }),
     prisma.okrItem.findMany({
-      where: { type: 'Objective' },
+      where: { type: 'Objective', year },
       select: { id: true, code: true, title: true, progressPct: true },
       orderBy: { sortOrder: 'asc' },
     }),

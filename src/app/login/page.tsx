@@ -78,7 +78,7 @@ export default function LoginPage() {
             OKR <span className="text-blue-400">Board</span>
           </h1>
           <p className="text-blue-200/40 text-[10px] font-bold tracking-[0.3em] uppercase">
-            Công nghệ & Vận hành · 2026
+            Công nghệ & Vận hành
           </p>
         </div>
 
@@ -156,16 +156,6 @@ export default function LoginPage() {
               </div>
             </button>
           </form>
-
-          {/* Guest Link */}
-          <div className="text-center mt-10 relative z-10">
-            <p className="text-[11px] text-white/30 font-medium">
-              Hoặc{' '}
-              <a href="/" className="text-blue-400 hover:text-blue-300 underline underline-offset-4 decoration-blue-400/30 hover:decoration-blue-400 transition-all">
-                Tiếp tục xem ở chế độ chỉ đọc
-              </a>
-            </p>
-          </div>
         </div>
 
         {/* Footer Credit */}

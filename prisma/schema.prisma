@@ -16,6 +16,7 @@ model OkrItem {
   title     String
   type      String
   sortOrder Int     @default(0)
+  year      Int     @default(2026) // always the same as the parent's year
 
   // Execution fields (File 1, all editable)
   project     String?
@@ -47,6 +48,15 @@ model OkrItem {
   parentId String?
   parent   OkrItem?  @relation("ItemTree", fields: [parentId], references: [id], onDelete: Cascade)
   children OkrItem[] @relation("ItemTree")
+
+  @@index([year])
+}
+
+// ─── OKR years ───────────────────────────────────────────────────────────────
+
+model OkrYear {
+  year      Int      @id
+  createdAt DateTime @default(now())
 }
 
 // ─── Users ───────────────────────────────────────────────────────────────────

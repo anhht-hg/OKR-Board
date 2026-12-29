@@ -1,3 +1,4 @@
+import { apiFetch as authFetch } from '@/lib/apiFetch';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ActionPlan, ActionPlanSummary } from '@/types';
 
@@ -9,7 +10,7 @@ export interface CarryOverPreview {
 }
 
 async function apiFetch(url: string, method: string, body?: unknown) {
-  const res = await fetch(url, {
+  const res = await authFetch(url, {
     method,
     ...(body !== undefined && {
       headers: { 'Content-Type': 'application/json' },
@@ -24,7 +25,7 @@ async function apiFetch(url: string, method: string, body?: unknown) {
 export function useActionPlans() {
   return useQuery<ActionPlanSummary[]>({
     queryKey: ['action-plans'],
-    queryFn: () => fetch('/api/action-plans').then(r => r.json()),
+    queryFn: () => authFetch('/api/action-plans').then(r => r.json()),
   });
 }
 
@@ -33,7 +34,7 @@ export function useActionPlan(planId: string | null) {
     queryKey: ['action-plan', planId],
     queryFn: () => {
       if (!planId) throw new Error('planId is required');
-      return fetch(`/api/action-plans/${planId}`).then(r => r.json());
+      return authFetch(`/api/action-plans/${planId}`).then(r => r.json());
     },
     enabled: !!planId,
   });
@@ -52,7 +53,7 @@ export function useDeleteActionPlan() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (planId: string) =>
-      fetch(`/api/action-plans/${planId}`, { method: 'DELETE' }).then(r => r.json()),
+      authFetch(`/api/action-plans/${planId}`, { method: 'DELETE' }).then(r => r.json()),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['action-plans'] }),
   });
 }
@@ -152,7 +153,7 @@ export function useCarryOverPreview(planId: string | null) {
     queryKey: ['carry-over-preview', planId],
     queryFn: () => {
       if (!planId) throw new Error('planId is required');
-      return fetch(`/api/action-plans/${planId}/close`).then(async r => {
+      return authFetch(`/api/action-plans/${planId}/close`).then(async r => {
         const json = await r.json();
         if (!r.ok) throw new Error(json.error ?? 'Lỗi tải preview');
         return json;

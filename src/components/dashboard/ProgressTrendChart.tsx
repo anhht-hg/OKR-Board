@@ -65,7 +65,8 @@ export function ProgressTrendChart({ stats }: Props) {
 
   const filteredPoints = useMemo(() => {
     if (range === 'all') return points;
-    const now = new Date();
+    // Count back from the last point, so past years still show their final weeks
+    const now = new Date(points[points.length - 1].date);
     const cutoff = new Date(now);
     if (range === '7d') cutoff.setDate(now.getDate() - 7);
     else if (range === '1m') cutoff.setMonth(now.getMonth() - 1);

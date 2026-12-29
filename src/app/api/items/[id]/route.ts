@@ -131,17 +131,18 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     pic,
     scope,
     parentId,
+    isOptional,
   } = body;
 
   // Capture existing values before update (for progress recalc + audit log)
   const existing = await prisma.okrItem.findUnique({
     where: { id },
     select: {
-      parentId: true, status: true, title: true, type: true, code: true,
+      parentId: true, year: true, status: true, title: true, type: true, code: true,
       project: true, owner: true, stakeholder: true, startDate: true, endDate: true,
       chotFlag: true, notes: true, description: true, successMetric: true,
       targetValue: true, measureFormula: true, corporateKRLinkage: true,
-      strategicPillar: true, deadline: true, pic: true, scope: true,
+      strategicPillar: true, deadline: true, pic: true, scope: true, isOptional: true,
     },
   });
   const oldParentId = existing?.parentId ?? null;
@@ -176,6 +177,15 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     }
     updateData.chotFlag = chotFlag;
   }
+  if (isOptional !== undefined) {
+    if (typeof isOptional !== 'boolean') {
+      return NextResponse.json({ error: 'isOptional chỉ chấp nhận true hoặc false.' }, { status: 400 });
+    }
+    if ((type ?? existing?.type) !== 'Objective') {
+      return NextResponse.json({ error: 'Chỉ Objective mới có thể loại khỏi tiến độ chung.' }, { status: 400 });
+    }
+    updateData.isOptional = isOptional;
+  }
   if (code !== undefined) updateData.code = code;
   if (notes !== undefined) updateData.notes = notes;
   if (description !== undefined) updateData.description = description;
@@ -192,6 +202,12 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     // Prevent circular reference: new parent cannot be the item itself or any of its descendants
     if (newParentId && (newParentId === id || await wouldCreateCycle(id, newParentId))) {
       return NextResponse.json({ error: 'Không thể chọn parent này — sẽ tạo vòng lặp trong cây OKR.' }, { status: 400 });
+    }
+    if (newParentId) {
+      const newParent = await prisma.okrItem.findUnique({ where: { id: newParentId }, select: { year: true } });
+      if (newParent && newParent.year !== existing?.year) {
+        return NextResponse.json({ error: 'Không thể chuyển mục sang mục cha thuộc năm khác.' }, { status: 400 });
+      }
     }
     updateData.parentId = newParentId;
   }
@@ -214,6 +230,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       ['startDate', existing.startDate, startDate !== undefined ? (startDate ? new Date(startDate) : null) : undefined],
       ['endDate', existing.endDate, endDate !== undefined ? (endDate ? new Date(endDate) : null) : undefined],
       ['chotFlag', existing.chotFlag, chotFlag],
+      ['isOptional', existing.isOptional, isOptional],
       ['code', existing.code, code],
       ['notes', existing.notes, notes],
       ['description', existing.description, description],
@@ -232,6 +249,11 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         .filter(([, , nw]) => nw !== undefined)
         .map(([field, old, nw]) => logFieldChange(itemMeta, field, old, nw))
     );
+  }
+
+  // isOptional only affects the overall average, never the item's own progress
+  if (isOptional !== undefined && Object.keys(updateData).every((k) => k === 'isOptional')) {
+    return NextResponse.json(item);
   }
 
   // Inheritance: if chotFlag changed to FALSE, cascade to all descendants

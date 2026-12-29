@@ -1,0 +1,4 @@
+.omc
+.env*
+*.db
+prisma/seed/raw

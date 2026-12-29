@@ -147,6 +147,7 @@ export const AUDIT_FIELD_LABELS: Record<string, string> = {
   startDate: 'Ngày bắt đầu',
   endDate: 'Ngày kết thúc',
   chotFlag: 'Chốt',
+  isOptional: 'Loại khỏi tiến độ chung',
   code: 'Mã',
   notes: 'Ghi chú',
   description: 'Mô tả',

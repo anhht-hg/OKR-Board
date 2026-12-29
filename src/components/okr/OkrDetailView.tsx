@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/apiFetch';
 import { useState, useRef, useEffect } from 'react';
 import React from 'react';
 import { useRouter } from 'next/navigation';
@@ -90,7 +91,7 @@ function InlineEdit({
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch('/api/items/' + itemId, {
+      const res = await apiFetch('/api/items/' + itemId, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [field]: draft }),

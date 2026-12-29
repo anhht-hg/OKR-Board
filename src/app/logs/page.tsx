@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/apiFetch';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -62,6 +63,7 @@ function formatValue(val: string | null, field?: string | null, dim?: boolean) {
       </span>
     );
   }
+  if (field === 'isOptional') val = val === 'true' ? 'Có' : 'Không';
   if (/^\d{4}-\d{2}-\d{2}T/.test(val)) {
     return <span className={cn('text-xs', dim ? 'text-gray-400 line-through' : 'text-gray-700')}>{new Date(val).toLocaleDateString('vi-VN')}</span>;
   }
@@ -234,7 +236,7 @@ export default function LogsPage() {
     if (dt) params.set('dateTo', dt);
 
     try {
-      const res = await fetch(`/api/audit-logs?${params}`);
+      const res = await apiFetch(`/api/audit-logs?${params}`);
       if (res.status === 403) { router.push('/login'); return; }
       const data = await res.json();
       setLogs(data.logs ?? []);

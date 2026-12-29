@@ -17,6 +17,7 @@ export interface OkrItem {
   title: string;
   type: ItemType;
   sortOrder: number;
+  year: number;
   project: string | null;
   status: Status;
   startDate: string | null;
@@ -58,6 +59,7 @@ export interface ObjectiveWithChildren {
   title: string;
   progressPct: number;
   status: string;
+  isOptional: boolean; // true = left out of the overall average
   children: DashboardChild[];
 }
 
@@ -127,6 +129,7 @@ export interface RawItem {
   project: string | null;
   owner: string | null;
   chotFlag: string | null;
+  isOptional: boolean;
   startDate: string | null;
   endDate: string | null;
   completedAt: string | null;
@@ -197,6 +200,7 @@ export interface ActionPlanSummary {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export interface DashboardStats {
+  year: number;
   totalItems: number;
   totalObjectives: number;
   totalFeatures: number;

@@ -1,17 +1,18 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { OkrItem } from '@/types';
 
 export function useObjectives() {
   return useQuery<OkrItem[]>({
     queryKey: ['objectives'],
-    queryFn: () => fetch('/api/objectives').then((r) => r.json()),
+    queryFn: () => apiFetch('/api/objectives').then((r) => r.json()),
   });
 }
 
 export function useItem(id: string) {
   return useQuery<OkrItem>({
     queryKey: ['item', id],
-    queryFn: () => fetch(`/api/items/${id}`).then((r) => r.json()),
+    queryFn: () => apiFetch(`/api/items/${id}`).then((r) => r.json()),
     enabled: !!id,
   });
 }
@@ -30,7 +31,7 @@ export function useItems(params?: {
 
   return useQuery<OkrItem[]>({
     queryKey: ['items', params],
-    queryFn: () => fetch(`/api/items?${query}`).then((r) => r.json()),
+    queryFn: () => apiFetch(`/api/items?${query}`).then((r) => r.json()),
   });
 }
 
@@ -38,7 +39,7 @@ export function useUpdateItem() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<OkrItem> }) =>
-      fetch(`/api/items/${id}`, {
+      apiFetch(`/api/items/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
@@ -55,7 +56,7 @@ export function useCreateItem() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Partial<OkrItem>) =>
-      fetch('/api/items', {
+      apiFetch('/api/items', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
@@ -72,7 +73,7 @@ export function useDeleteItem() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) =>
-      fetch(`/api/items/${id}`, { method: 'DELETE' }).then((r) => r.json()),
+      apiFetch(`/api/items/${id}`, { method: 'DELETE' }).then((r) => r.json()),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['objectives'] });
       qc.invalidateQueries({ queryKey: ['items'] });

@@ -4,6 +4,7 @@ import { recalcAncestors } from '@/lib/progress';
 import { STATUS_WEIGHT } from '@/lib/constants';
 import { logCreated } from '@/lib/audit';
 import { requireAdmin } from '@/lib/apiAuth';
+import { getActiveYear, listYears } from '@/lib/activeYear';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
@@ -13,7 +14,9 @@ export async function GET(req: NextRequest) {
   const search = searchParams.get('search') || undefined;
   const parentId = searchParams.get('parentId') || undefined;
 
-  const where: Record<string, unknown> = {};
+  const where: Record<string, unknown> = {
+    year: Number(searchParams.get('year')) || (await getActiveYear()),
+  };
   if (type) where.type = type;
   if (project) where.project = project;
   if (status) where.status = status;
@@ -57,33 +60,44 @@ export async function POST(req: NextRequest) {
     pic,
     scope,
     chotFlag,
+    year: requestedYear,
   } = body;
 
   if (!title || !type) {
     return NextResponse.json({ error: 'title and type are required' }, { status: 400 });
   }
 
+  const parent = parentId
+    ? await prisma.okrItem.findUnique({ where: { id: parentId }, select: { project: true, year: true } })
+    : null;
+  if (parentId && !parent) {
+    return NextResponse.json({ error: 'Mục cha không còn tồn tại.' }, { status: 400 });
+  }
+
+  // Children follow their parent; top-level items go to the year shown on the page that created them
+  let year = parent?.year;
+  if (year === undefined) {
+    if (requestedYear !== undefined && !(await listYears()).includes(requestedYear)) {
+      return NextResponse.json({ error: `Năm ${requestedYear} chưa được tạo.` }, { status: 400 });
+    }
+    year = (requestedYear as number | undefined) ?? (await getActiveYear());
+  }
+
   // Get max sortOrder for same parent
   const maxOrder = await prisma.okrItem.findFirst({
-    where: { parentId: parentId || null },
+    where: { parentId: parentId || null, year },
     orderBy: { sortOrder: 'desc' },
     select: { sortOrder: true },
   });
 
   // Auto-inherit project from parent if not explicitly provided
-  let resolvedProject = project || null;
-  if (!resolvedProject && parentId) {
-    const parent = await prisma.okrItem.findUnique({
-      where: { id: parentId },
-      select: { project: true },
-    });
-    resolvedProject = parent?.project || null;
-  }
+  const resolvedProject = project || parent?.project || null;
 
   const item = await prisma.okrItem.create({
     data: {
       title,
       type,
+      year,
       parentId: parentId || null,
       project: resolvedProject,
       status,

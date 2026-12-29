@@ -55,6 +55,16 @@ See `validateTypeChange()` and `wouldCreateCycle()` in `src/app/api/items/[id]/r
 
 ---
 
+## Years
+
+Each `OkrItem` has a `year` (always the same as its parent's); `OkrYear` lists the years that exist, including empty ones.
+- `getActiveYear()` in `src/lib/activeYear.ts` returns the year the visitor is viewing (cookie `okr_year`, else the current year). **Every query that lists items must filter by it.**
+- `GET/POST /api/years` (`src/app/api/years/route.ts`): list years / open the next year, copying chosen Objectives with their subtree (status, progress and dates reset).
+- Client: `useYear()` and `switchYear()` in `src/context/YearContext.tsx`; selector in `src/components/layout/YearSwitcher.tsx`.
+- Monthly action plans have their own month/year and are not affected.
+
+---
+
 ## Progress Calculation — The Brain
 
 **File:** `src/lib/progress.ts`
@@ -89,6 +99,10 @@ progress = (done_committed + done_bonus) / total_committed × 100
 'Đang triển khai' → 50
 'Hoàn thành'     → 100
 ```
+
+### Overall Average (dashboard headline number)
+`averageObjectives()` in `src/lib/objectiveAverage.ts`: plain average of Objectives with `isOptional = false`.
+Admins toggle this with the "Tính vào tiến độ chung" checkbox on each Objective card. `isOptional` never changes an item's own `progressPct`.
 
 ### Cascade Rules
 - Changing status or chotFlag → `recalcAncestors(id)` (walks UP the tree)

@@ -12,7 +12,7 @@ const beVietnam = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-  title: 'OKR Board - Công nghệ và vận hành 2026',
+  title: 'OKR Board - Công nghệ và vận hành',
   description: 'Bảng quản lý OKR cho Công nghệ và vận hành',
 };
 

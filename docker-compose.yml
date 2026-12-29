@@ -7,6 +7,7 @@ services:
       NODE_ENV: production
       DATABASE_URL: file:/app/data/dev.db
       DB_PATH: /app/data/dev.db
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env (openssl rand -hex 32)}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin2026}
     volumes:
       # Named volume — persists the SQLite database across deploys.

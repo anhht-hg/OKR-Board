@@ -8,6 +8,7 @@ import { ItemDetailDrawer } from './ItemDetailDrawer';
 import { ChevronLeft, ChevronRight, ChevronDown, ChevronRight as ChevronRightIcon, Calendar, AlertCircle, CheckCircle2, Activity, Clock } from 'lucide-react';
 
 interface Props {
+  year: number;
   items: RoadmapItem[];
 }
 
@@ -70,9 +71,11 @@ function itemIntersectsMonth(item: RoadmapItem, monthStart: Date, monthEnd: Date
   return false;
 }
 
-export function MonthlyTimeline({ items }: Props) {
+export function MonthlyTimeline({ items, year }: Props) {
   const today = new Date();
-  const [viewDate, setViewDate] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
+  // Open on this month, or the nearest month of the year being viewed
+  const startMonth = year < today.getFullYear() ? 11 : year > today.getFullYear() ? 0 : today.getMonth();
+  const [viewDate, setViewDate] = useState(new Date(year, startMonth, 1));
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState<'due' | 'active' | 'completed' | 'overdue' | null>(null);

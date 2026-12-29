@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/apiFetch';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Sheet,
@@ -29,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useYear } from '@/context/YearContext';
 import { PROJECTS, STATUSES, TYPE_COLORS, TYPE_LABELS } from '@/lib/constants';
 
 interface Props {
@@ -56,6 +58,7 @@ export function CreateItemDrawer({
   initialType = 'Objective',
   onCreated
 }: Props) {
+  const { active: year } = useYear();
   const [loading, setLoading] = useState(false);
   const [createAnother, setCreateAnother] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -75,7 +78,7 @@ export function CreateItemDrawer({
     if (parentTitle && parentId) {
       setSelectedParentLabel(parentTitle);
     } else if (parentId && !parentTitle) {
-      fetch(`/api/items/${parentId}`)
+      apiFetch(`/api/items/${parentId}`)
         .then(r => r.json())
         .then(d => setSelectedParentLabel(d.code ? `${d.code} · ${d.title}` : d.title))
         .catch(() => setSelectedParentLabel(parentId));
@@ -86,9 +89,10 @@ export function CreateItemDrawer({
 
   // Search for parent items
   const searchParent = useCallback(async (q: string) => {
+    const yearParam = year ? `&year=${year}` : '';
     if (q.trim().length < 1) {
       // Show recent items when query empty
-      const res = await fetch('/api/items?limit=10');
+      const res = await apiFetch(`/api/items?limit=10${yearParam}`);
       if (res.ok) {
         const data = await res.json();
         setParentSearchResults(Array.isArray(data) ? data.slice(0, 10) : (data.items ?? []).slice(0, 10));
@@ -97,13 +101,13 @@ export function CreateItemDrawer({
     }
     setParentSearchLoading(true);
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+      const res = await apiFetch(`/api/search?q=${encodeURIComponent(q)}${yearParam}`);
       const data = await res.json();
       setParentSearchResults(data);
     } finally {
       setParentSearchLoading(false);
     }
-  }, []);
+  }, [year]);
 
   useEffect(() => {
     if (!parentSearchOpen) return;
@@ -177,7 +181,7 @@ export function CreateItemDrawer({
     setLoading(true);
     setSubmitError(null);
     try {
-      const res = await fetch('/api/items', {
+      const res = await apiFetch('/api/items', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -185,6 +189,7 @@ export function CreateItemDrawer({
           description,
           type,
           parentId: selectedParentId,
+          year: year ?? undefined,
           project: project || null,
           status,
           owner: owner || null,

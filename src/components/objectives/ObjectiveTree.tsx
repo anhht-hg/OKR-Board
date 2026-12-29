@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { ObjectiveNode } from './ObjectiveNode';
 import { ItemDetailDrawer } from '@/components/dashboard/ItemDetailDrawer';
 import { TreeContext } from '@/context/TreeContext';
+import { useYear } from '@/context/YearContext';
 import { useObjectives } from '@/hooks/useObjectives';
 
 export function ObjectiveTree() {
   const [drawerItemId, setDrawerItemId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { active: year } = useYear();
   const { data: objectives = [], isLoading } = useObjectives();
 
   function handleItemClick(id: string) {
@@ -27,7 +29,7 @@ export function ObjectiveTree() {
   if (objectives.length === 0) {
     return (
       <div className="text-center py-12 text-gray-400">
-        Không có dữ liệu
+        {year ? `Năm ${year} chưa có mục tiêu nào` : 'Không có dữ liệu'}
       </div>
     );
   }

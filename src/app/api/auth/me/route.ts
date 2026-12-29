@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import { getSession } from '@/lib/apiAuth';
 
 export async function GET() {
-  const jar = await cookies();
-  const role = jar.get('okr_role')?.value === 'admin' ? 'admin' : 'viewer';
-  const username = jar.get('okr_username')?.value ?? null;
-  return NextResponse.json({ role, username });
+  const session = await getSession();
+  return NextResponse.json({ role: session?.role ?? 'viewer', username: session?.username ?? null });
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/apiFetch';
 import { ReactNode, useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { OkrItem } from '@/types';
@@ -85,7 +86,7 @@ function SortableChildrenGroup({ items: initialItems, onItemClick }: { items: Ok
 
     setItems(reordered);
 
-    const res = await fetch('/api/items/reorder', {
+    const res = await apiFetch('/api/items/reorder', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -152,7 +153,7 @@ function SuccessFactorNode({ item, onItemClick, dragHandle }: { item: OkrItem; o
               title={`${item.status} → nhấn để đổi`}
               onClick={async (e) => {
                 e.stopPropagation();
-                const res = await fetch(`/api/items/${item.id}`, {
+                const res = await apiFetch(`/api/items/${item.id}`, {
                   method: 'PATCH',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ status: nextStatus(item.status) }),
@@ -170,7 +171,7 @@ function SuccessFactorNode({ item, onItemClick, dragHandle }: { item: OkrItem; o
               onClick={async (e) => {
                 e.stopPropagation();
                 if (!confirm(`Xóa "${item.title}"?\nHành động này không thể hoàn tác.`)) return;
-                const res = await fetch(`/api/items/${item.id}`, { method: 'DELETE' });
+                const res = await apiFetch(`/api/items/${item.id}`, { method: 'DELETE' });
                 if (res.ok) { queryClient.invalidateQueries({ queryKey: ['objectives'] }); router.refresh(); }
               }}
             >
@@ -245,7 +246,7 @@ export function ObjectiveNode({ objective, onItemClick = () => {} }: Props) {
               title={`${objective.status} → nhấn để đổi`}
               onClick={async (e) => {
                 e.stopPropagation();
-                const res = await fetch(`/api/items/${objective.id}`, {
+                const res = await apiFetch(`/api/items/${objective.id}`, {
                   method: 'PATCH',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ status: nextStatus(objective.status) }),
@@ -268,7 +269,7 @@ export function ObjectiveNode({ objective, onItemClick = () => {} }: Props) {
               onClick={async (e) => {
                 e.stopPropagation();
                 if (!confirm(`Xóa mục tiêu "${objective.title}"?\nTất cả dữ liệu con sẽ bị xóa. Hành động này không thể hoàn tác.`)) return;
-                const res = await fetch(`/api/items/${objective.id}`, { method: 'DELETE' });
+                const res = await apiFetch(`/api/items/${objective.id}`, { method: 'DELETE' });
                 if (res.ok) { queryClient.invalidateQueries({ queryKey: ['objectives'] }); router.refresh(); }
               }}
             >

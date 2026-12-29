@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
+import { YearSwitcher } from './YearSwitcher';
 
 const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -54,12 +55,14 @@ export function Sidebar() {
                 OKR Board
               </h1>
               <p className="text-[10px] text-gray-400 mt-1 font-medium italic">
-                {isAdmin ? 'Admin Workspace' : 'Công nghệ và vận hành 2026'}
+                {isAdmin ? 'Admin Workspace' : 'Công nghệ và vận hành'}
               </p>
             </div>
           </div>
         </div>
       </div>
+
+      <YearSwitcher />
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-1">
@@ -130,7 +133,7 @@ export function Sidebar() {
         ) : null}
 
         {/* Login / Logout */}
-        {isAdmin ? (
+        {username ? (
           <button
             onClick={logout}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-gray-500 hover:bg-red-50 hover:text-red-600 transition-all duration-150"
@@ -154,7 +157,7 @@ export function Sidebar() {
           </div>
           <div>
             <p className="text-xs font-medium text-gray-700 leading-none">Công nghệ và vận hành</p>
-            <p className="text-[10px] text-gray-400 mt-0.5">© 2026</p>
+            <p className="text-[10px] text-gray-400 mt-0.5">HG Entertainment</p>
           </div>
         </div>
       </div>

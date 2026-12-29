@@ -247,7 +247,7 @@ export function GlossaryButton() {
 
             {/* ── Footer ── */}
             <div className="px-8 py-4 border-t border-gray-100 flex items-center justify-between bg-gray-50/60">
-              <p className="text-xs text-gray-400">HG Entertainment · OKR Board 2026</p>
+              <p className="text-xs text-gray-400">HG Entertainment · OKR Board</p>
               <button
                 onClick={() => setOpen(false)}
                 className="flex items-center gap-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 px-5 py-2 rounded-xl transition-colors"

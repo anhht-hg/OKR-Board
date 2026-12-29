@@ -1,6 +1,12 @@
 'use client';
 
+import { startTransition, useOptimistic, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { DashboardStats } from '@/types';
+import { useAuth } from '@/context/AuthContext';
+import { apiFetch } from '@/lib/apiFetch';
+import { averageObjectives } from '@/lib/objectiveAverage';
 import { ObjectiveCard } from './ObjectiveCard';
 
 interface Props {
@@ -16,10 +22,51 @@ function getAvgProgressBarColor(pct: number) {
 }
 
 export function ObjectiveCardsPanel({ stats, selectedObjId, onSelect }: Props) {
-  const avgPct = stats.avgObjectiveProgress;
-  const objectives = stats.objectivesWithChildren;
+  const router = useRouter();
+  const { isAdmin } = useAuth();
+  // Choices still being saved. React drops them once the refreshed server data arrives.
+  const [saving, addSaving] = useOptimistic(
+    {} as Record<string, boolean>,
+    (prev, next: Record<string, boolean>) => ({ ...prev, ...next })
+  );
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  if (objectives.length === 0) return null;
+  const objectives = stats.objectivesWithChildren.map((o) => ({
+    ...o,
+    isOptional: saving[o.id] ?? o.isOptional,
+  }));
+  const { pct: avgPct, counted } = averageObjectives(objectives);
+
+  function toggleCounted(id: string, isCounted: boolean) {
+    setSaveError(null);
+    startTransition(async () => {
+      addSaving({ [id]: !isCounted });
+      try {
+        const res = await apiFetch(`/api/items/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ isOptional: !isCounted }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        startTransition(() => router.refresh());
+      } catch {
+        setSaveError('Không lưu được lựa chọn. Vui lòng thử lại.');
+      }
+    });
+  }
+
+  if (objectives.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm px-6 py-12 text-center">
+        <p className="text-base font-semibold text-gray-800">Năm {stats.year} chưa có mục tiêu nào</p>
+        {isAdmin && (
+          <Link href="/objectives" className="mt-2 inline-block text-sm font-medium text-blue-600 hover:underline">
+            Thêm mục tiêu trong OKR Tree
+          </Link>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 shadow-sm px-6 py-6">
@@ -31,10 +78,15 @@ export function ObjectiveCardsPanel({ stats, selectedObjId, onSelect }: Props) {
             <span className="text-3xl">%</span>
           </div>
           <div className="mb-2 text-xs text-gray-400">
-            trung bình {objectives.length} objectives
+            {counted === 0
+              ? 'chưa chọn mục tiêu nào để tính'
+              : counted === objectives.length
+                ? `trung bình ${counted} objectives`
+                : `trung bình ${counted}/${objectives.length} objectives`}
           </div>
         </div>
         <p className="text-sm text-gray-500 mt-1">Tiến độ trung bình toàn bộ OKR</p>
+        {saveError && <p role="alert" className="text-sm text-rose-600 mt-1">{saveError}</p>}
       </div>
 
       {/* Overall progress bar */}
@@ -69,6 +121,8 @@ export function ObjectiveCardsPanel({ stats, selectedObjId, onSelect }: Props) {
             isSelected={selectedObjId === obj.id}
             onClick={() => onSelect(selectedObjId === obj.id ? null : obj.id)}
             colorIndex={i}
+            isSaving={obj.id in saving}
+            onToggleCounted={isAdmin ? (isCounted) => toggleCounted(obj.id, isCounted) : undefined}
           />
         ))}
       </div>

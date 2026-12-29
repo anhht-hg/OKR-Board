@@ -2,6 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import { DashboardStats, RawItem, FeatureDeliveryStats, BusinessOutcomesStats, ObjectiveTrackBreakdown } from '@/types';
+import { averageObjectives } from '@/lib/objectiveAverage';
+import { buildProgressTrend } from '@/lib/progressTrend';
 import { ObjectiveCardsPanel } from './ObjectiveCardsPanel';
 import { ObjectiveProgressChart } from './ObjectiveProgressChart';
 import { ProjectStatusChart } from './ProjectStatusChart';
@@ -52,10 +54,7 @@ function computeStats(items: RawItem[], base: DashboardStats, selectedObjId: str
   const completedItems = items.filter(i => i.status === 'Hoàn thành').length;
   const inProgressItems = items.filter(i => i.status === 'Đang triển khai').length;
   const notStartedItems = items.filter(i => i.status === 'Chưa bắt đầu').length;
-  const avgObjectiveProgress =
-    totalObjectives > 0
-      ? parseFloat((objectives.reduce((s, i) => s + i.progressPct, 0) / totalObjectives).toFixed(1))
-      : 0;
+  const avgObjectiveProgress = averageObjectives(objectives).pct;
 
   // Feature delivery
   const featureItems  = items.filter(i => i.type === 'Feature');
@@ -171,38 +170,6 @@ function computeStats(items: RawItem[], base: DashboardStats, selectedObjId: str
     startDate: i.startDate, endDate: i.endDate, completedAt: i.completedAt, parentId: i.parentId,
   }));
 
-  // Progress trend (use same simulated growth logic, filtered objectives only)
-  const TREND_COLORS = ['#3b82f6','#10b981','#f97316','#8b5cf6','#ec4899','#06b6d4'];
-  const trendToday = new Date();
-  const rangeStart = new Date('2026-01-01');
-  const weeks: Date[] = [];
-  const cur = new Date(rangeStart);
-  while (cur <= trendToday) { weeks.push(new Date(cur)); cur.setDate(cur.getDate() + 7); }
-  if (weeks.length === 0 || weeks[weeks.length - 1] < trendToday) weeks.push(new Date(trendToday));
-
-  const trendSeries = objectives.map((o, i) => ({
-    id: o.id, code: o.code, title: o.title,
-    color: TREND_COLORS[i % TREND_COLORS.length],
-    currentPct: Math.round(o.progressPct),
-  }));
-  const trendPoints = weeks.map(weekDate => {
-    const point: Record<string, number | string> = {
-      week: `${weekDate.getDate()}/${weekDate.getMonth() + 1}`,
-      date: weekDate.toISOString(),
-    };
-    for (const o of objectives) {
-      const objStart = o.startDate ? new Date(o.startDate) : rangeStart;
-      const totalMs = trendToday.getTime() - objStart.getTime();
-      const elapsedMs = weekDate.getTime() - objStart.getTime();
-      if (elapsedMs <= 0 || totalMs <= 0) { point[o.id] = 0; }
-      else {
-        const t = Math.min(elapsedMs / totalMs, 1);
-        point[o.id] = Math.round(Math.round(o.progressPct) * Math.pow(t, 1.4));
-      }
-    }
-    return point;
-  });
-
   return {
     ...base,
     totalItems,
@@ -224,10 +191,7 @@ function computeStats(items: RawItem[], base: DashboardStats, selectedObjId: str
     businessOutcomes,
     deliveryByObjective,
     roadmapItems,
-    progressTrend: {
-      series: trendSeries,
-      points: trendPoints as Array<{ week: string; date: string; [key: string]: number | string }>,
-    },
+    progressTrend: buildProgressTrend(objectives, base.year),
   };
 }
 
@@ -266,7 +230,7 @@ export function DashboardClient({ stats }: Props) {
     <div className="max-w-[1600px] mx-auto px-8 py-10 space-y-8">
       {/* Page title */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Tổng quan OKR 2026</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Tổng quan OKR {stats.year}</h1>
         <p className="text-sm text-gray-500 mt-1">HG Entertainment · Cập nhật thời gian thực</p>
       </div>
 
@@ -297,7 +261,7 @@ export function DashboardClient({ stats }: Props) {
       <ProgressTrendChart stats={filteredStats} />
 
       {/* Monthly timeline */}
-      <MonthlyTimeline items={filteredStats.roadmapItems} />
+      <MonthlyTimeline year={stats.year} items={filteredStats.roadmapItems} />
 
       {/* Project health — always shows global stats, not filtered by objective */}
       <ProjectHealthGrid stats={stats} />

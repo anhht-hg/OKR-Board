@@ -2,11 +2,12 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
+import { SESSION_COOKIE, SESSION_SECONDS, createSessionToken } from '@/lib/session';
 
 export async function POST(req: Request) {
   const { username, password } = await req.json();
 
-  if (!username || !password) {
+  if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) {
     return NextResponse.json({ error: 'Sai tài khoản hoặc mật khẩu' }, { status: 401 });
   }
 
@@ -15,16 +16,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Sai tài khoản hoặc mật khẩu' }, { status: 401 });
   }
 
+  const role = user.role === 'admin' ? 'admin' : 'viewer';
   const jar = await cookies();
-  const cookieOpts = {
+  jar.set(SESSION_COOKIE, await createSessionToken(user.username, role), {
     httpOnly: true,
-    sameSite: 'lax' as const,
-    maxAge: 60 * 60 * 8,
+    sameSite: 'lax',
+    maxAge: SESSION_SECONDS,
     path: '/',
     secure: process.env.NODE_ENV === 'production',
-  };
-  jar.set('okr_role', user.role, cookieOpts);
-  jar.set('okr_username', user.username, cookieOpts);
+  });
 
-  return NextResponse.json({ ok: true, username: user.username, role: user.role });
+  return NextResponse.json({ ok: true, username: user.username, role });
 }

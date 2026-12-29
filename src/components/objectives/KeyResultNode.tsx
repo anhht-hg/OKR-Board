@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/apiFetch';
 import { ReactNode, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -64,7 +65,7 @@ export function KeyResultNode({ item, onItemClick, dragHandle }: Props) {
               title={`${item.status} → nhấn để đổi`}
               onClick={async (e) => {
                 e.stopPropagation();
-                const res = await fetch(`/api/items/${item.id}`, {
+                const res = await apiFetch(`/api/items/${item.id}`, {
                   method: 'PATCH',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ status: nextStatus(item.status) }),
@@ -82,7 +83,7 @@ export function KeyResultNode({ item, onItemClick, dragHandle }: Props) {
               onClick={async (e) => {
                 e.stopPropagation();
                 if (!confirm(`Xóa "${item.title}"?\nHành động này không thể hoàn tác.`)) return;
-                const res = await fetch(`/api/items/${item.id}`, { method: 'DELETE' });
+                const res = await apiFetch(`/api/items/${item.id}`, { method: 'DELETE' });
                 if (res.ok) { queryClient.invalidateQueries({ queryKey: ['objectives'] }); router.refresh(); }
               }}
             >

@@ -1,17 +1,22 @@
 import { Header } from '@/components/layout/Header';
 import { DashboardClient } from '@/components/dashboard/DashboardClient';
 import prisma from '@/lib/prisma';
+import { averageObjectives } from '@/lib/objectiveAverage';
+import { buildProgressTrend } from '@/lib/progressTrend';
+import { getActiveYear } from '@/lib/activeYear';
 
 async function getDashboardData() {
+  const year = await getActiveYear();
   const [allItems, objectivesRaw] = await Promise.all([
     prisma.okrItem.findMany({
-      select: { id: true, title: true, code: true, type: true, status: true, progressPct: true, project: true, owner: true, startDate: true, endDate: true, completedAt: true, parentId: true, chotFlag: true },
+      where: { year },
+      select: { id: true, title: true, code: true, type: true, status: true, progressPct: true, project: true, owner: true, startDate: true, endDate: true, completedAt: true, parentId: true, chotFlag: true, isOptional: true },
     }),
     prisma.okrItem.findMany({
-      where: { type: 'Objective' },
+      where: { type: 'Objective', year },
       orderBy: { sortOrder: 'asc' },
       select: {
-        id: true, code: true, title: true, progressPct: true, status: true,
+        id: true, code: true, title: true, progressPct: true, status: true, isOptional: true,
         children: {
           orderBy: { sortOrder: 'asc' },
           select: { id: true, code: true, title: true, type: true, progressPct: true, project: true, status: true, owner: true, targetValue: true },
@@ -27,12 +32,7 @@ async function getDashboardData() {
   const completedItems = allItems.filter((i) => i.status === 'Hoàn thành').length;
   const inProgressItems = allItems.filter((i) => i.status === 'Đang triển khai').length;
   const notStartedItems = allItems.filter((i) => i.status === 'Chưa bắt đầu').length;
-  const avgObjectiveProgress =
-    totalObjectives > 0
-      ? parseFloat(
-          (objectives.reduce((s, i) => s + i.progressPct, 0) / totalObjectives).toFixed(1)
-        )
-      : 0;
+  const avgObjectiveProgress = averageObjectives(objectives).pct;
 
   const projects = [...new Set(allItems.map((i) => i.project).filter(Boolean))] as string[];
 
@@ -174,6 +174,7 @@ async function getDashboardData() {
   // ──────────────────────────────────────────────────────────────────────────
 
   return {
+    year,
     totalItems,
     totalObjectives,
     totalFeatures,
@@ -193,6 +194,7 @@ async function getDashboardData() {
       title: o.title,
       progressPct: Math.round(o.progressPct),
       status: o.status,
+      isOptional: o.isOptional,
       children: o.children.map((c) => ({
         id: c.id,
         code: c.code,
@@ -224,6 +226,7 @@ async function getDashboardData() {
       project: i.project,
       owner: i.owner,
       chotFlag: i.chotFlag,
+      isOptional: i.isOptional,
       startDate: i.startDate ? i.startDate.toISOString() : null,
       endDate: i.endDate ? i.endDate.toISOString() : null,
       completedAt: i.completedAt ? i.completedAt.toISOString() : null,
@@ -243,41 +246,7 @@ async function getDashboardData() {
       completedAt: i.completedAt ? i.completedAt.toISOString() : null,
       parentId: i.parentId,
     })),
-    progressTrend: (() => {
-      const TREND_COLORS = ['#3b82f6','#10b981','#f97316','#8b5cf6','#ec4899','#06b6d4'];
-      const trendToday = new Date();
-      const rangeStart = new Date('2026-01-01');
-      const weeks: Date[] = [];
-      const cur = new Date(rangeStart);
-      while (cur <= trendToday) { weeks.push(new Date(cur)); cur.setDate(cur.getDate() + 7); }
-      if (weeks.length === 0 || weeks[weeks.length - 1] < trendToday) weeks.push(new Date(trendToday));
-
-      const trendSeries = objectives.map((o, i) => ({
-        id: o.id, code: o.code, title: o.title,
-        color: TREND_COLORS[i % TREND_COLORS.length],
-        currentPct: Math.round(o.progressPct),
-      }));
-
-      const trendPoints = weeks.map((weekDate) => {
-        const point: Record<string, number | string> = {
-          week: `${weekDate.getDate()}/${weekDate.getMonth() + 1}`,
-          date: weekDate.toISOString(),
-        };
-        for (const o of objectives) {
-          const objStart = o.startDate ? new Date(o.startDate) : rangeStart;
-          const totalMs = trendToday.getTime() - objStart.getTime();
-          const elapsedMs = weekDate.getTime() - objStart.getTime();
-          if (elapsedMs <= 0 || totalMs <= 0) { point[o.id] = 0; }
-          else {
-            const t = Math.min(elapsedMs / totalMs, 1);
-            point[o.id] = Math.round(Math.round(o.progressPct) * Math.pow(t, 1.4));
-          }
-        }
-        return point;
-      });
-
-      return { series: trendSeries, points: trendPoints as Array<{ week: string; date: string; [key: string]: number | string }> };
-    })(),
+    progressTrend: buildProgressTrend(objectives, year),
   };
 }
 

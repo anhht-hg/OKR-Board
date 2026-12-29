@@ -1,6 +1,6 @@
 import 'server-only';
-import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
+import { getSession } from '@/lib/apiAuth';
 
 export type AuditAction = 'CREATED' | 'UPDATED' | 'DELETED';
 
@@ -13,8 +13,7 @@ interface ItemMeta {
 
 async function getChangedBy(): Promise<string | null> {
   try {
-    const jar = await cookies();
-    return jar.get('okr_username')?.value ?? null;
+    return (await getSession())?.username ?? null;
   } catch {
     return null;
   }

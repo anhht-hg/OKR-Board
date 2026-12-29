@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/apiFetch';
 import { useState, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -56,7 +57,7 @@ export function SortableChildren({ items: initialItems, depth = 0, onItemClick }
 
     setItems(reordered); // optimistic update
 
-    const res = await fetch('/api/items/reorder', {
+    const res = await apiFetch('/api/items/reorder', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
